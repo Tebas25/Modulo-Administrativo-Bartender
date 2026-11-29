@@ -1,6 +1,7 @@
 export const API_BASE_URL = 'http://localhost:9000';
 export const ACCESS_TOKEN_KEY = 'access_token';
 export const AUTH_UNAUTHORIZED_EVENT = 'no_token';
+export const GET_EVENTS_ENDPOINT = '/api/v1/analytics/get-events';
 
 export const LOGIN_ERROR_MESSAGES = {
   invalidCredentials: 'Correo o contraseña incorrectos',
@@ -25,4 +26,9 @@ export const COBOT_ERROR_MESSAGES = {
 export const MENU_ERROR_MESSAGES = {
   unavailable: 'Ha ocurrido un error. Inténtelo de nuevo más tarde',
   addMenu: 'No se ha podido agregar la bebida. Inténtelo de nuevo más tarde',
+};
+
+export const EVENTS_ERROR_MESSAGES = {
+  unavailable:
+    'No se han podido cargar los eventos. Inténtelo de nuevo más tarde',
 };
