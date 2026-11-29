@@ -10,6 +10,10 @@ vi.mock('../../src/pages/DrinkPage', () => ({
   default: () => <p>Pantalla de menú</p>,
 }));
 
+vi.mock('../../src/pages/EventsPage', () => ({
+  default: () => <p>Pantalla de eventos</p>,
+}));
+
 const renderAt = (path: string) =>
   render(
     <AuthProvider>
@@ -21,15 +25,17 @@ const renderAt = (path: string) =>
 
 const loginTitle = () => screen.queryByText('Panel de administrador');
 const menuScreen = () => screen.queryByText('Pantalla de menú');
+const eventsScreen = () => screen.queryByText('Pantalla de eventos');
 
 describe('AppRoutes sin sesión', () => {
-  it.each(['/', '/login', '/menu', '/ruta-inexistente'])(
+  it.each(['/', '/login', '/menu', '/logs', '/ruta-inexistente'])(
     '%s termina en el login',
     (path) => {
       renderAt(path);
 
       expect(loginTitle()).toBeInTheDocument();
       expect(menuScreen()).not.toBeInTheDocument();
+      expect(eventsScreen()).not.toBeInTheDocument();
     },
   );
 });
@@ -61,5 +67,20 @@ describe('AppRoutes con sesión', () => {
     expect(
       screen.getByRole('link', { name: 'Configuración de menú' }),
     ).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('/logs muestra la pantalla de eventos dentro del layout y su enlace del sidebar queda activo', () => {
+    localStorage.setItem(ACCESS_TOKEN_KEY, validToken());
+
+    renderAt('/logs');
+
+    expect(eventsScreen()).toBeInTheDocument();
+    expect(menuScreen()).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Monitoreo de eventos' }),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('link', { name: 'Configuración de menú' }),
+    ).not.toHaveAttribute('aria-current');
   });
 });

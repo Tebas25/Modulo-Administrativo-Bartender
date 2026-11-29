@@ -8,7 +8,10 @@ interface SidebarProps {
   onClose: () => void;
 }
 
-const NAV_ITEMS = [{ to: ROUTES.menu, label: 'Configuración de menú' }];
+const NAV_ITEMS = [
+  { to: ROUTES.menu, label: 'Configuración de menú' },
+  { to: ROUTES.logs, label: 'Monitoreo de eventos' },
+];
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   [

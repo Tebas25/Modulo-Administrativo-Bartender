@@ -10,5 +10,11 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     css: false,
     restoreMocks: true,
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/main.tsx', 'src/types/**', 'src/**/*.d.ts'],
+      reporter: ['text', 'html', 'lcov'],
+    },
   },
 });
