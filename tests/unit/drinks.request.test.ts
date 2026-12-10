@@ -6,6 +6,7 @@ import {
   getAllDrinks,
   getAllItemDrinks,
   updateDrinkAvailability,
+  updateDrinkPrice,
 } from '../../src/api/drinks.request';
 import {
   API_BASE_URL,
@@ -30,10 +31,15 @@ const captureError = async (promise: Promise<unknown>): Promise<Error> => {
 };
 
 describe('getAllDrinks', () => {
-  it('pide las bebidas del cobot y devuelve el cuerpo de la respuesta', async () => {
+  it('pide las bebidas del cobot y convierte el precio de texto a número', async () => {
     const data: DrinksDto = {
       items: [
-        { nombre_item: 'Mojito Clásico', precio_item: '5.50', estado: true },
+        {
+          nombre_item: 'Mojito Clásico',
+          precio_item: '5.50',
+          estado: true,
+          codigo_modbus: 1,
+        },
       ],
     };
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue(ok(data));
@@ -43,7 +49,22 @@ describe('getAllDrinks', () => {
     expect(get).toHaveBeenCalledWith(
       `${API_BASE_URL}/admin/catalog/get/${COBOT_ID}`,
     );
-    expect(result).toEqual(data);
+    expect(result).toEqual({
+      items: [
+        {
+          nombre_item: 'Mojito Clásico',
+          precio_item: 5.5,
+          estado: true,
+          codigo_modbus: 1,
+        },
+      ],
+    });
+  });
+
+  it('si el backend no envía "items", devuelve una lista vacía', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(ok({}));
+
+    await expect(getAllDrinks(COBOT_ID)).resolves.toEqual({ items: [] });
   });
 
   it('traduce un error de Axios al mensaje amigable y conserva la causa', async () => {
@@ -55,9 +76,54 @@ describe('getAllDrinks', () => {
     expect(error.message).toBe(DRINKS_ERROR_MESSAGES.unavailable);
     expect(error.cause).toBe(cause);
   });
+
+  it('propaga tal cual un error que no es de Axios', async () => {
+    const cause = new TypeError('fallo inesperado');
+    vi.spyOn(apiClient, 'get').mockRejectedValue(cause);
+
+    const error = await captureError(getAllDrinks(COBOT_ID));
+
+    expect(error).toBe(cause);
+  });
 });
 
-// En describe('getAllItemDrinks', ...) dentro de tests/unit/drinks.request.test.ts:
+describe('updateDrinkPrice', () => {
+  it('envía el PATCH con los nombres que espera el backend', async () => {
+    const patch = vi
+      .spyOn(apiClient, 'patch')
+      .mockResolvedValue(ok({ status: 'success' }));
+
+    await expect(
+      updateDrinkPrice(COBOT_ID, 'CocaCola', 7.5),
+    ).resolves.toBeUndefined();
+
+    expect(patch).toHaveBeenCalledWith('/catalog/update-price', {
+      item_price: 7.5,
+      item_name: 'CocaCola',
+      id_cobot: COBOT_ID,
+    });
+  });
+
+  it('traduce un error de Axios al mensaje de precio y conserva la causa', async () => {
+    const cause = networkError();
+    vi.spyOn(apiClient, 'patch').mockRejectedValue(cause);
+
+    const error = await captureError(updateDrinkPrice(COBOT_ID, 'CocaCola', 7));
+
+    expect(error.message).toBe(DRINKS_ERROR_MESSAGES.updateDrinkFailed);
+    expect(error.cause).toBe(cause);
+  });
+
+  it('propaga tal cual un error que no es de Axios', async () => {
+    const cause = new TypeError('fallo inesperado');
+    vi.spyOn(apiClient, 'patch').mockRejectedValue(cause);
+
+    const error = await captureError(updateDrinkPrice(COBOT_ID, 'CocaCola', 7));
+
+    expect(error).toBe(cause);
+  });
+});
+
 describe('getAllItemDrinks', () => {
   it('pide el catálogo completo de bebidas y devuelve el cuerpo de la respuesta', async () => {
     const data: GetDrinkCatalogDto = {

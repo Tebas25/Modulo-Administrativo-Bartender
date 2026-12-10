@@ -109,7 +109,12 @@ describe('DrinkPage', () => {
       menu = {
         items: [
           ...MENU_JAKA.items,
-          { nombre_item: 'Ron con Cola', precio_item: '5.50', estado: true },
+          {
+            nombre_item: 'Ron con Cola',
+            precio_item: '5.50',
+            estado: true,
+            codigo_modbus: 7,
+          },
         ],
       };
       return ok({ mensaje: 'Item creado correctamente' });
