@@ -6,13 +6,24 @@ import { useToast } from '../components/Toast.provider';
 
 export const useDrinks = (cobotId: string) => {
   const toast = useToast();
-  const [isLoading, setLoading] = useState(true);
+  const [isLoading, setLoading] = useState(Boolean(cobotId));
   const [drinks, setDrinks] = useState<DrinkItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pendingNames, setPendingNames] = useState<string[]>([]);
+  const [prevCobotId, setPrevCobotId] = useState(cobotId);
 
   const pendingRef = useRef<Set<string>>(new Set());
   const drinksRef = useRef<DrinkItem[]>([]);
+
+  // Al cambiar de cobot se reinicia el estado durante el render (patrón
+  // recomendado por React) en vez de hacer setState dentro del efecto.
+  if (prevCobotId !== cobotId) {
+    setPrevCobotId(cobotId);
+    setLoading(Boolean(cobotId));
+    setError(null);
+    setDrinks([]);
+    setPendingNames([]);
+  }
 
   const applyDrinks = useCallback((next: DrinkItem[]) => {
     drinksRef.current = next;
@@ -20,18 +31,12 @@ export const useDrinks = (cobotId: string) => {
   }, []);
 
   useEffect(() => {
-    let canceled = false;
-
-    setLoading(true);
-    setError(null);
-    applyDrinks([]);
+    drinksRef.current = [];
     pendingRef.current.clear();
-    setPendingNames([]);
 
-    if (!cobotId) {
-      setLoading(false);
-      return;
-    }
+    if (!cobotId) return;
+
+    let canceled = false;
 
     const load = async () => {
       try {

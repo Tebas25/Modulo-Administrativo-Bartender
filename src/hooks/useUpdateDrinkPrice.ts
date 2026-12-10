@@ -85,14 +85,21 @@ export const useUpdateDrinkPrice = ({
   const toast = useToast();
   const [pendingPriceNames, setPendingPriceNames] = useState<string[]>([]);
   const [editing, setEditing] = useState<EditingPrice | null>(null);
+  const [prevCobotId, setPrevCobotId] = useState(cobotId);
   const pendingRef = useRef<Set<string>>(new Set());
   const cobotIdRef = useRef(cobotId);
+
+  // Al cambiar de cobot se reinicia el estado durante el render (patrón
+  // recomendado por React) en vez de hacer setState dentro del efecto.
+  if (prevCobotId !== cobotId) {
+    setPrevCobotId(cobotId);
+    setPendingPriceNames([]);
+    setEditing(null);
+  }
 
   useEffect(() => {
     cobotIdRef.current = cobotId;
     pendingRef.current.clear();
-    setPendingPriceNames([]);
-    setEditing(null);
   }, [cobotId]);
 
   const isBusy = useCallback(
