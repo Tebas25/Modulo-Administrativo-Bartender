@@ -33,13 +33,30 @@ export const CATALOG_ITEMS: GetDrinkCatalogDto = {
 
 export const MENU_JAKA: DrinksDto = {
   items: [
-    { nombre_item: 'Mojito Clásico', precio_item: '5.50', estado: true },
-    { nombre_item: 'Cerveza Artesanal', precio_item: '3.50', estado: false },
+    {
+      nombre_item: 'Mojito Clásico',
+      precio_item: '5.50',
+      estado: true,
+      codigo_modbus: 1,
+    },
+    {
+      nombre_item: 'Cerveza Artesanal',
+      precio_item: '3.50',
+      estado: false,
+      codigo_modbus: 2,
+    },
   ],
 };
 
 export const MENU_NORTE: DrinksDto = {
-  items: [{ nombre_item: 'Whisky', precio_item: '7.00', estado: true }],
+  items: [
+    {
+      nombre_item: 'Whisky',
+      precio_item: '7.00',
+      estado: true,
+      codigo_modbus: 3,
+    },
+  ],
 };
 
 // Cuerpo que debe recibir el backend tras llenar el formulario con fillDrinkForm.

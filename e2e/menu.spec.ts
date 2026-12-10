@@ -1,6 +1,16 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { ACCESS_TOKEN_KEY } from '../src/constants/endpoints.constants.ts';
 import { fakeJwt, mockCatalogApi } from './helpers.ts';
+
+// Entra a /menu y deja cargada la tabla del Cobot JAKA.
+async function openJakaMenu(page: Page) {
+  await page.goto('/menu');
+  await page.getByRole('button', { name: 'Seleccione un cobot' }).click();
+  await page.getByRole('option', { name: 'Cobot JAKA' }).click();
+  const table = page.getByRole('table', { name: 'Bebidas del menú' });
+  await expect(table).toBeVisible();
+  return table;
+}
 
 test.describe('Configuración de menú', () => {
   test.beforeEach(async ({ page }) => {
@@ -39,6 +49,73 @@ test.describe('Configuración de menú', () => {
         id_cobot: 'CBT000T',
       },
     ]);
+  });
+
+  test('el administrador edita el precio de una bebida y ve el nuevo valor en la tabla', async ({
+    page,
+  }) => {
+    const { priceBodies } = await mockCatalogApi(page);
+    const table = await openJakaMenu(page);
+    await expect(table.getByText('$5.50', { exact: true })).toBeVisible();
+
+    await page
+      .getByRole('button', { name: 'Editar precio de Mojito Clásico' })
+      .click();
+    const input = page.getByRole('textbox', {
+      name: 'Nuevo precio de Mojito Clásico',
+    });
+    await expect(input).toHaveValue('5.50');
+
+    await input.fill('7,5');
+    await page
+      .getByRole('button', { name: 'Guardar precio de Mojito Clásico' })
+      .click();
+
+    await expect(input).toBeHidden();
+    await expect(table.getByText('$7.50', { exact: true })).toBeVisible();
+    await expect(table.getByText('$5.50', { exact: true })).toBeHidden();
+    await expect(
+      page.getByText(/El nuevo precio de Mojito Clásico es \$7\.50/),
+    ).toBeVisible();
+    expect(priceBodies).toEqual([
+      {
+        item_price: 7.5,
+        item_name: 'Mojito Clásico',
+        id_cobot: 'CBT000T',
+      },
+    ]);
+  });
+
+  test('un precio inválido no se envía, se explica el motivo y Escape cancela la edición', async ({
+    page,
+  }) => {
+    const { priceBodies } = await mockCatalogApi(page);
+    const table = await openJakaMenu(page);
+
+    await page
+      .getByRole('button', { name: 'Editar precio de Mojito Clásico' })
+      .click();
+    const input = page.getByRole('textbox', {
+      name: 'Nuevo precio de Mojito Clásico',
+    });
+    await input.fill('-3');
+
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(
+      page.getByRole('button', { name: 'Guardar precio de Mojito Clásico' }),
+    ).toBeDisabled();
+
+    await input.press('Enter');
+    await expect(
+      page.getByText('El precio no puede ser negativo.'),
+    ).toBeVisible();
+    expect(priceBodies).toEqual([]);
+
+    await input.press('Escape');
+
+    await expect(input).toBeHidden();
+    await expect(table.getByText('$5.50', { exact: true })).toBeVisible();
+    expect(priceBodies).toEqual([]);
   });
 
   test('el administrador crea una nueva bebida en el catálogo general', async ({

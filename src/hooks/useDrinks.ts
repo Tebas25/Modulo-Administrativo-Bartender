@@ -1,26 +1,43 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DrinkItemDto } from '../types/drinks.dto';
+import type { DrinkItem } from '../types/drinks.dto';
 import { getAllDrinks, updateDrinkAvailability } from '../api/drinks.request';
 import { DRINKS_ERROR_MESSAGES } from '../constants/endpoints.constants';
 import { useToast } from '../components/Toast.provider';
 
 export const useDrinks = (cobotId: string) => {
   const toast = useToast();
-  const [isLoading, setLoading] = useState(true);
-  const [drinks, setDrinks] = useState<DrinkItemDto[]>([]);
+  const [isLoading, setLoading] = useState(Boolean(cobotId));
+  const [drinks, setDrinks] = useState<DrinkItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pendingNames, setPendingNames] = useState<string[]>([]);
+  const [prevCobotId, setPrevCobotId] = useState(cobotId);
 
   const pendingRef = useRef<Set<string>>(new Set());
-  const drinksRef = useRef<DrinkItemDto[]>([]);
+  const drinksRef = useRef<DrinkItem[]>([]);
 
-  const applyDrinks = useCallback((next: DrinkItemDto[]) => {
+  // Al cambiar de cobot se reinicia el estado durante el render (patrón
+  // recomendado por React) en vez de hacer setState dentro del efecto.
+  if (prevCobotId !== cobotId) {
+    setPrevCobotId(cobotId);
+    setLoading(Boolean(cobotId));
+    setError(null);
+    setDrinks([]);
+    setPendingNames([]);
+  }
+
+  const applyDrinks = useCallback((next: DrinkItem[]) => {
     drinksRef.current = next;
     setDrinks(next);
   }, []);
 
   useEffect(() => {
+    drinksRef.current = [];
+    pendingRef.current.clear();
+
+    if (!cobotId) return;
+
     let canceled = false;
+
     const load = async () => {
       try {
         const result = await getAllDrinks(cobotId);
@@ -84,5 +101,16 @@ export const useDrinks = (cobotId: string) => {
     [cobotId, toast, applyDrinks],
   );
 
-  return { drinks, isLoading, error, pendingNames, toggleDrink };
+  const patchDrink = useCallback(
+    (drinkName: string, changes: Partial<DrinkItem>) => {
+      applyDrinks(
+        drinksRef.current.map((d) =>
+          d.nombre_item === drinkName ? { ...d, ...changes } : d,
+        ),
+      );
+    },
+    [applyDrinks],
+  );
+
+  return { drinks, isLoading, error, pendingNames, toggleDrink, patchDrink };
 };

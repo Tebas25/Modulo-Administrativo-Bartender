@@ -1,38 +1,54 @@
 import { DataTable, type Column } from '../components/DataTable.component';
+import { EditablePriceCell } from '../components/EditablePriceCell.component';
 import { Loading } from '../components/Loading.component';
 import { Switch } from '../components/Switch.component';
 import { useDrinks } from '../hooks/useDrinks';
-import type { DrinkItemDto } from '../types/drinks.dto';
+import { useUpdateDrinkPrice } from '../hooks/useUpdateDrinkPrice';
+import type { DrinkItem } from '../types/drinks.dto';
 
 interface DrinkMenuProps {
   cobotId: string;
 }
 
 export default function DrinkMenu({ cobotId }: DrinkMenuProps) {
-  const { drinks, isLoading, error, pendingNames, toggleDrink } =
+  const { drinks, isLoading, error, pendingNames, toggleDrink, patchDrink } =
     useDrinks(cobotId);
 
-  const columns: Column<DrinkItemDto>[] = [
+  const priceEditor = useUpdateDrinkPrice({
+    cobotId,
+    onUpdated: patchDrink,
+    blockedNames: pendingNames,
+  });
+
+  const columns: Column<DrinkItem>[] = [
+    { header: 'Código Modbus', cell: (drink) => drink.codigo_modbus },
     { header: 'Bebida', cell: (drink) => drink.nombre_item },
     {
       header: 'Precio',
-      cell: (drink) => `$${Number(drink.precio_item).toFixed(2)}`,
+      cell: (drink) => (
+        <EditablePriceCell
+          drinkName={drink.nombre_item}
+          price={drink.precio_item}
+          isEditing={priceEditor.isEditing(drink.nombre_item)}
+          value={priceEditor.editingValue}
+          isBusy={priceEditor.isBusy(drink.nombre_item)}
+          onStartEdit={() => priceEditor.startEdit(drink)}
+          onChange={priceEditor.changeValue}
+          onSave={() => priceEditor.savePrice(drink)}
+          onCancel={priceEditor.cancelEdit}
+        />
+      ),
     },
     {
       header: 'Disponibilidad',
       align: 'center',
       cell: (drink) => (
-        <div className="flex items-center justify-center gap-4 xl:gap-6">
-          <Switch
-            label={`Disponibilidad de ${drink.nombre_item}`}
-            checked={drink.estado}
-            disabled={pendingNames.includes(drink.nombre_item)}
-            onChange={(next) => toggleDrink(drink.nombre_item, next)}
-          />
-          <span className="w-40 text-left text-lg text-slate-800 xl:w-48 xl:text-xl">
-            {drink.estado ? 'Disponible' : 'No disponible'}
-          </span>
-        </div>
+        <Switch
+          label={`Disponibilidad de ${drink.nombre_item}`}
+          checked={drink.estado}
+          disabled={priceEditor.isBusy(drink.nombre_item)}
+          onChange={(next) => toggleDrink(drink.nombre_item, next)}
+        />
       ),
     },
   ];

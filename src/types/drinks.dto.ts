@@ -2,10 +2,22 @@ export interface DrinkItemDto {
   nombre_item: string;
   precio_item: string;
   estado: boolean;
+  codigo_modbus: number;
+}
+
+export interface DrinkItem {
+  nombre_item: string;
+  precio_item: number;
+  estado: boolean;
+  codigo_modbus: number;
 }
 
 export interface DrinksDto {
   items: DrinkItemDto[];
+}
+
+export interface Drinks {
+  items: DrinkItem[];
 }
 
 export interface UpdateItemStateDto {
