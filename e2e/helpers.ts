@@ -37,6 +37,7 @@ const handleCorsOrJson = (
 
 export async function mockCatalogApi(page: Page) {
   const patchBodies: unknown[] = [];
+  const priceBodies: unknown[] = [];
   const createDrinkBodies: unknown[] = [];
   const addMenuBodies: unknown[] = [];
 
@@ -50,11 +51,17 @@ export async function mockCatalogApi(page: Page) {
     route.fulfill(
       json({
         items: [
-          { nombre_item: 'Mojito Clásico', precio_item: '5.50', estado: true },
+          {
+            nombre_item: 'Mojito Clásico',
+            precio_item: '5.50',
+            estado: true,
+            codigo_modbus: 1,
+          },
           {
             nombre_item: 'Cerveza Artesanal',
             precio_item: '3.50',
             estado: false,
+            codigo_modbus: 2,
           },
         ],
       }),
@@ -79,6 +86,13 @@ export async function mockCatalogApi(page: Page) {
     }),
   );
 
+  await page.route('**/catalog/update-price', (route) =>
+    handleCorsOrJson(route, priceBodies, {
+      status: 'success',
+      message: 'Precio actualizado',
+    }),
+  );
+
   await page.route('**/catalog/add-item', (route) =>
     handleCorsOrJson(route, createDrinkBodies, {
       mensaje: 'Item creado correctamente',
@@ -91,5 +105,5 @@ export async function mockCatalogApi(page: Page) {
     }),
   );
 
-  return { patchBodies, createDrinkBodies, addMenuBodies };
+  return { patchBodies, priceBodies, createDrinkBodies, addMenuBodies };
 }
