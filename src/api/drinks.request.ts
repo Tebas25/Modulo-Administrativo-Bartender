@@ -6,6 +6,9 @@ import type {
   UpdateItemStateDto,
   DrinksDto,
   GetDrinkCatalogDto,
+  DrinkItemDto,
+  DrinkItem,
+  Drinks,
 } from '../types/drinks.dto';
 import {
   API_BASE_URL,
@@ -13,11 +16,18 @@ import {
 } from '../constants/endpoints.constants';
 import { apiClient } from './axios.instance';
 
-export const getAllDrinks = async (cobotId: string): Promise<DrinksDto> => {
+const toDrinkItem = (dto: DrinkItemDto): DrinkItem => ({
+  nombre_item: dto.nombre_item,
+  precio_item: Number(dto.precio_item),
+  estado: dto.estado,
+  codigo_modbus: dto.codigo_modbus,
+});
+
+export const getAllDrinks = async (cobotId: string): Promise<Drinks> => {
   try {
     const url = `${API_BASE_URL}/admin/catalog/get/${cobotId}`;
     const response = await apiClient.get<DrinksDto>(url);
-    return response.data;
+    return { items: (response.data.items ?? []).map(toDrinkItem) };
   } catch (error) {
     if (isAxiosError(error)) {
       throw new Error(DRINKS_ERROR_MESSAGES.unavailable, {

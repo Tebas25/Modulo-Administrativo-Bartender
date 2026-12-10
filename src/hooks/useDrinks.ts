@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DrinkItemDto } from '../types/drinks.dto';
+import type { DrinkItem } from '../types/drinks.dto';
 import { getAllDrinks, updateDrinkAvailability } from '../api/drinks.request';
 import { DRINKS_ERROR_MESSAGES } from '../constants/endpoints.constants';
 import { useToast } from '../components/Toast.provider';
@@ -7,20 +7,32 @@ import { useToast } from '../components/Toast.provider';
 export const useDrinks = (cobotId: string) => {
   const toast = useToast();
   const [isLoading, setLoading] = useState(true);
-  const [drinks, setDrinks] = useState<DrinkItemDto[]>([]);
+  const [drinks, setDrinks] = useState<DrinkItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [pendingNames, setPendingNames] = useState<string[]>([]);
 
   const pendingRef = useRef<Set<string>>(new Set());
-  const drinksRef = useRef<DrinkItemDto[]>([]);
+  const drinksRef = useRef<DrinkItem[]>([]);
 
-  const applyDrinks = useCallback((next: DrinkItemDto[]) => {
+  const applyDrinks = useCallback((next: DrinkItem[]) => {
     drinksRef.current = next;
     setDrinks(next);
   }, []);
 
   useEffect(() => {
     let canceled = false;
+
+    setLoading(true);
+    setError(null);
+    applyDrinks([]);
+    pendingRef.current.clear();
+    setPendingNames([]);
+
+    if (!cobotId) {
+      setLoading(false);
+      return;
+    }
+
     const load = async () => {
       try {
         const result = await getAllDrinks(cobotId);
@@ -84,5 +96,16 @@ export const useDrinks = (cobotId: string) => {
     [cobotId, toast, applyDrinks],
   );
 
-  return { drinks, isLoading, error, pendingNames, toggleDrink };
+  const patchDrink = useCallback(
+    (drinkName: string, changes: Partial<DrinkItem>) => {
+      applyDrinks(
+        drinksRef.current.map((d) =>
+          d.nombre_item === drinkName ? { ...d, ...changes } : d,
+        ),
+      );
+    },
+    [applyDrinks],
+  );
+
+  return { drinks, isLoading, error, pendingNames, toggleDrink, patchDrink };
 };
