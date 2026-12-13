@@ -36,8 +36,7 @@ export const useDrinksCatalog = () => {
     [toast],
   );
 
-  const loadDrinks = useCallback(async () => {
-    setIsLoading(true);
+  const fetchDrinks = useCallback(async () => {
     try {
       const { items } = await getAllItemDrinks();
       setDrinks(items ?? []);
@@ -48,9 +47,29 @@ export const useDrinksCatalog = () => {
     }
   }, [notifyApiError]);
 
+  const reload = useCallback(async () => {
+    setIsLoading(true);
+    await fetchDrinks();
+  }, [fetchDrinks]);
+
   useEffect(() => {
-    loadDrinks();
-  }, [loadDrinks]);
+    let ignore = false;
+
+    getAllItemDrinks()
+      .then(({ items }) => {
+        if (!ignore) setDrinks(items ?? []);
+      })
+      .catch((error) => {
+        if (!ignore) notifyApiError(error);
+      })
+      .finally(() => {
+        if (!ignore) setIsLoading(false);
+      });
+
+    return () => {
+      ignore = true;
+    };
+  }, [notifyApiError]);
 
   const deleteDrink = useCallback(
     async (idItem: number) => {
@@ -65,10 +84,10 @@ export const useDrinksCatalog = () => {
         notifyApiError(error);
       } finally {
         setDeletingId(null);
-        await loadDrinks();
+        await fetchDrinks();
       }
     },
-    [toast, notifyApiError, loadDrinks],
+    [toast, notifyApiError, fetchDrinks],
   );
 
   return {
@@ -77,6 +96,6 @@ export const useDrinksCatalog = () => {
     isEmpty: !isLoading && drinks.length === 0,
     deletingId,
     deleteDrink,
-    reload: loadDrinks,
+    reload,
   };
 };

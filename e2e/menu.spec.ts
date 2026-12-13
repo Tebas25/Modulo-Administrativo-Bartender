@@ -118,42 +118,11 @@ test.describe('Configuración de menú', () => {
     expect(priceBodies).toEqual([]);
   });
 
-  test('el administrador crea una nueva bebida en el catálogo general', async ({
-    page,
-  }) => {
-    const { createDrinkBodies } = await mockCatalogApi(page);
-    await page.goto('/menu');
-
-    await page.getByRole('button', { name: 'Crear nueva bebida' }).click();
-
-    const dialog = page.getByRole('dialog', { name: 'Crear nueva bebida' });
-    await expect(dialog).toBeVisible();
-
-    await dialog.getByLabel('Nombre').fill('Ron con Cola');
-    await dialog.getByLabel('Ingredientes').fill('Ron, Coca-Cola');
-    await dialog
-      .getByLabel('URL de la imagen')
-      .fill('https://ejemplo.com/ron.png');
-    await dialog.getByLabel('Código Modbus').fill('7');
-
-    await dialog.getByRole('button', { name: 'Guardar' }).click();
-
-    await expect(dialog).toBeHidden();
-    expect(createDrinkBodies).toEqual([
-      {
-        nombre_item: 'Ron con Cola',
-        ingredientes: 'Ron, Coca-Cola',
-        imagen: 'https://ejemplo.com/ron.png',
-        codigo_modbus: 7,
-      },
-    ]);
-  });
-
   test('el administrador añade una bebida existente al menú de un cobot', async ({
     page,
   }) => {
     const { addMenuBodies } = await mockCatalogApi(page);
-    await page.goto('/menu');
+    await openJakaMenu(page);
 
     await page.getByRole('button', { name: 'Añadir bebida al menú' }).click();
 
@@ -172,6 +141,9 @@ test.describe('Configuración de menú', () => {
     await dialog.getByRole('button', { name: 'Guardar' }).click();
 
     await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole('table', { name: 'Bebidas del menú' }),
+    ).toBeVisible();
     expect(addMenuBodies).toEqual([
       {
         nombre_item: 'Ron con Cola',

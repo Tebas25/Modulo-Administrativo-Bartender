@@ -4,7 +4,7 @@ import type { Page, Route } from '@playwright/test';
 export const cors = {
   'access-control-allow-origin': '*',
   'access-control-allow-headers': 'authorization, content-type',
-  'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS',
+  'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
 };
 
 const base64url = (value: object) =>
@@ -35,11 +35,41 @@ const handleCorsOrJson = (
   return route.fulfill(json(responseBody));
 };
 
+interface CatalogItem {
+  id_item: number;
+  nombre_item: string;
+  ingredientes: string;
+  codigo_modbus: number;
+}
+
+interface NewDrinkBody {
+  nombre_item: string;
+  ingredientes: string;
+  codigo_modbus: number;
+}
+
 export async function mockCatalogApi(page: Page) {
   const patchBodies: unknown[] = [];
   const priceBodies: unknown[] = [];
   const createDrinkBodies: unknown[] = [];
   const addMenuBodies: unknown[] = [];
+  const deletedIds: number[] = [];
+
+  let nextId = 3;
+  let catalog: CatalogItem[] = [
+    {
+      id_item: 1,
+      nombre_item: 'Mojito Clásico',
+      ingredientes: 'Ron, menta, lima, soda',
+      codigo_modbus: 1,
+    },
+    {
+      id_item: 2,
+      nombre_item: 'Ron con Cola',
+      ingredientes: 'Ron, Coca-Cola',
+      codigo_modbus: 7,
+    },
+  ];
 
   await page.route('**/catalog/cobots', (route) =>
     route.fulfill(
@@ -69,14 +99,7 @@ export async function mockCatalogApi(page: Page) {
   );
 
   await page.route('**/catalog/all-items', (route) =>
-    route.fulfill(
-      json({
-        items: [
-          { id_item: 1, nombre_item: 'Mojito Clásico' },
-          { id_item: 2, nombre_item: 'Ron con Cola' },
-        ],
-      }),
-    ),
+    route.fulfill(json({ items: catalog, total: catalog.length })),
   );
 
   await page.route('**/catalog/update-state', (route) =>
@@ -93,11 +116,35 @@ export async function mockCatalogApi(page: Page) {
     }),
   );
 
-  await page.route('**/catalog/add-item', (route) =>
-    handleCorsOrJson(route, createDrinkBodies, {
-      mensaje: 'Item creado correctamente',
-    }),
-  );
+  await page.route('**/catalog/add-item', (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: cors });
+    }
+    const body = route.request().postDataJSON() as NewDrinkBody;
+    createDrinkBodies.push(body);
+    catalog = [
+      ...catalog,
+      {
+        id_item: nextId++,
+        nombre_item: body.nombre_item,
+        ingredientes: body.ingredientes,
+        codigo_modbus: body.codigo_modbus,
+      },
+    ];
+    return route.fulfill(json({ mensaje: 'Item creado correctamente' }));
+  });
+
+  await page.route('**/catalog/delete-item/*', (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      return route.fulfill({ status: 204, headers: cors });
+    }
+    const id = Number(route.request().url().split('/').pop());
+    deletedIds.push(id);
+    catalog = catalog.filter((item) => item.id_item !== id);
+    return route.fulfill(
+      json({ status: 'success', message: 'Bebida eliminada' }),
+    );
+  });
 
   await page.route('**/catalog/update-item/new', (route) =>
     handleCorsOrJson(route, addMenuBodies, {
@@ -105,5 +152,11 @@ export async function mockCatalogApi(page: Page) {
     }),
   );
 
-  return { patchBodies, priceBodies, createDrinkBodies, addMenuBodies };
+  return {
+    patchBodies,
+    priceBodies,
+    createDrinkBodies,
+    addMenuBodies,
+    deletedIds,
+  };
 }
