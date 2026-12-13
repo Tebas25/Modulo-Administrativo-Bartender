@@ -46,11 +46,18 @@ export interface CreateNewDrinkDto {
   modbusCode: number;
 }
 
+// src/types/drinks.ts
 export interface GetItemDto {
   id_item: number;
   nombre_item: string;
 }
 
+export interface GetItemDetailDto extends GetItemDto {
+  ingredientes: string;
+  codigo_modbus: number;
+}
+
 export interface GetDrinkCatalogDto {
-  items: GetItemDto[];
+  items: GetItemDetailDto[];
+  total: number;
 }

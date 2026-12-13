@@ -89,8 +89,6 @@ export const useUpdateDrinkPrice = ({
   const pendingRef = useRef<Set<string>>(new Set());
   const cobotIdRef = useRef(cobotId);
 
-  // Al cambiar de cobot se reinicia el estado durante el render (patrón
-  // recomendado por React) en vez de hacer setState dentro del efecto.
   if (prevCobotId !== cobotId) {
     setPrevCobotId(cobotId);
     setPendingPriceNames([]);

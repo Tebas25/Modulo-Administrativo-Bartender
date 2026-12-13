@@ -6,7 +6,7 @@ import DrinkMenu from './DrinkMenu';
 import { useCobots } from '../hooks/useCobot';
 import { AddItemMenuModal } from './AddItemMenuPage';
 
-export default function DrinkPage() {
+export default function MenuPage() {
   const { cobots, isLoading, error } = useCobots();
   const [cobotId, setCobotId] = useState('');
   const [isOpen, setOpen] = useState(false);
@@ -37,16 +37,6 @@ export default function DrinkPage() {
         />
 
         <div className="flex flex-col gap-3 sm:flex-row sm:gap-4 lg:ml-auto xl:gap-6">
-          <Button
-            variant="primary"
-            size="xl"
-            className="h-16 w-full px-8 whitespace-nowrap sm:w-auto"
-            disabled={isLoading || !!error || options.length === 0}
-            onClick={() => setOpen(true)}
-          >
-            Crear nueva bebida
-          </Button>
-
           <Button
             variant="primary"
             size="xl"

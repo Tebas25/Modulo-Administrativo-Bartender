@@ -7,7 +7,6 @@ import {
   API_BASE_URL,
   COBOT_ERROR_MESSAGES,
 } from '../../src/constants/endpoints.constants';
-import DrinkPage from '../../src/pages/DrinkPage';
 import type { DrinksDto } from '../../src/types/drinks.dto';
 import {
   COBOTS,
@@ -23,11 +22,12 @@ import {
   networkError,
   ok,
 } from '../helpers/catalog';
+import MenuPage from '../../src/pages/MenuPage';
 
 const renderPage = () =>
   render(
     <ToastProvider>
-      <DrinkPage />
+      <MenuPage />
     </ToastProvider>,
   );
 
@@ -40,7 +40,7 @@ async function chooseCobot(user: UserEvent, name: string) {
   await user.click(screen.getByRole('option', { name }));
 }
 
-describe('DrinkPage', () => {
+describe('MenuPage', () => {
   it('al entrar pide elegir un cobot y no muestra ninguna tabla', async () => {
     mockGet({ [COBOTS_URL]: () => COBOTS });
     renderPage();
