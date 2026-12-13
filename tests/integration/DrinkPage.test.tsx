@@ -1,131 +1,92 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
-import userEvent, { type UserEvent } from '@testing-library/user-event';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../src/api/axios.instance';
 import { ToastProvider } from '../../src/components/Toast.provider';
+import { DRINKS_ERROR_MESSAGES } from '../../src/constants/endpoints.constants';
+import DrinksPage from '../../src/pages/DrinksPage';
+import type { GetDrinkCatalogDto } from '../../src/types/drinks.dto';
 import {
-  API_BASE_URL,
-  COBOT_ERROR_MESSAGES,
-} from '../../src/constants/endpoints.constants';
-import type { DrinksDto } from '../../src/types/drinks.dto';
-import {
+  ALL_ITEMS_URL,
+  CATALOG_ITEMS,
   COBOTS,
   COBOTS_URL,
-  MENU_JAKA,
-  MENU_NORTE,
   NEW_DRINK_PAYLOAD,
   countCalls,
-  deferred,
-  drinksUrl,
   fillDrinkForm,
+  httpError,
   mockGet,
   networkError,
   ok,
 } from '../helpers/catalog';
-import MenuPage from '../../src/pages/MenuPage';
+
+const ONLY_MOJITO: GetDrinkCatalogDto = {
+  items: [CATALOG_ITEMS.items[0]],
+  total: 1,
+};
 
 const renderPage = () =>
   render(
     <ToastProvider>
-      <MenuPage />
+      <DrinksPage />
     </ToastProvider>,
   );
 
-// El selector de la página es el único botón con aria-expanded="false" mientras no hay modal.
-const getCobotTrigger = () => screen.getByRole('button', { expanded: false });
+const getToasts = () => screen.getByRole('region', { name: 'Notificaciones' });
 
-async function chooseCobot(user: UserEvent, name: string) {
-  await waitFor(() => expect(getCobotTrigger()).toBeEnabled());
-  await user.click(getCobotTrigger());
-  await user.click(screen.getByRole('option', { name }));
-}
-
-describe('MenuPage', () => {
-  it('al entrar pide elegir un cobot y no muestra ninguna tabla', async () => {
-    mockGet({ [COBOTS_URL]: () => COBOTS });
-    renderPage();
-
-    expect(
-      screen.getByText('Elija un cobot para ver y configurar su menú.'),
-    ).toBeInTheDocument();
-    await waitFor(() => expect(getCobotTrigger()).toBeEnabled());
-    expect(
-      screen.getByRole('button', { name: 'Crear nueva bebida' }),
-    ).toBeEnabled();
-    expect(
-      screen.getByRole('button', { name: 'Añadir bebida al menú' }),
-    ).toBeEnabled();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-
-  it('al elegir un cobot carga su tabla, y al cambiar de cobot la reemplaza', async () => {
-    const user = userEvent.setup();
+describe('DrinksPage', () => {
+  it('al entrar carga el catálogo y lo muestra en la tabla', async () => {
     mockGet({
       [COBOTS_URL]: () => COBOTS,
-      [drinksUrl('CBT000T')]: () => MENU_JAKA,
-      [drinksUrl('CBT001')]: () => MENU_NORTE,
+      [ALL_ITEMS_URL]: () => CATALOG_ITEMS,
     });
     renderPage();
 
-    await chooseCobot(user, 'Cobot JAKA');
     const table = await screen.findByRole('table', {
-      name: 'Bebidas del menú',
+      name: 'Catálogo de bebidas',
     });
     expect(within(table).getByText('Mojito Clásico')).toBeInTheDocument();
-
-    await chooseCobot(user, 'Cobot Norte');
-    expect(await screen.findByText('Whisky')).toBeInTheDocument();
-    expect(screen.queryByText('Mojito Clásico')).not.toBeInTheDocument();
+    expect(within(table).getByText('Ron con Cola')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'Crear nueva bebida' }),
+    ).toBeEnabled();
   });
 
-  it('si falla la lista de cobots, muestra el error y no deja crear ni añadir bebidas', async () => {
+  it('si falla el catálogo, avisa con un toast y muestra la tabla vacía', async () => {
     mockGet({
-      [COBOTS_URL]: () => {
+      [COBOTS_URL]: () => COBOTS,
+      [ALL_ITEMS_URL]: () => {
         throw networkError();
       },
     });
     renderPage();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      COBOT_ERROR_MESSAGES.unavailable,
+    await waitFor(() =>
+      expect(getToasts()).toHaveTextContent(DRINKS_ERROR_MESSAGES.unavailable),
     );
     expect(
-      screen.getByRole('button', { name: 'Crear nueva bebida' }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: 'Añadir bebida al menú' }),
-    ).toBeDisabled();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+      screen.getByText('Todavía no hay bebidas en el catálogo.'),
+    ).toBeInTheDocument();
   });
 
   it('al crear una bebida cierra el modal y recarga la tabla con la bebida nueva', async () => {
     const user = userEvent.setup();
-    let menu: DrinksDto = MENU_JAKA;
+    let catalog = ONLY_MOJITO;
     const get = mockGet({
       [COBOTS_URL]: () => COBOTS,
-      [drinksUrl('CBT000T')]: () => menu,
+      [ALL_ITEMS_URL]: () => catalog,
     });
     const post = vi.spyOn(apiClient, 'post').mockImplementation(async () => {
-      menu = {
-        items: [
-          ...MENU_JAKA.items,
-          {
-            nombre_item: 'Ron con Cola',
-            precio_item: '5.50',
-            estado: true,
-            codigo_modbus: 7,
-          },
-        ],
-      };
+      catalog = CATALOG_ITEMS;
       return ok({ mensaje: 'Item creado correctamente' });
     });
     renderPage();
-    await chooseCobot(user, 'Cobot JAKA');
-    await screen.findByRole('table', { name: 'Bebidas del menú' });
 
-    await user.click(
-      screen.getByRole('button', { name: 'Crear nueva bebida' }),
-    );
+    const createBtn = await screen.findByRole('button', {
+      name: 'Crear nueva bebida',
+    });
+    await waitFor(() => expect(createBtn).toBeEnabled());
+    await user.click(createBtn);
     const dialog = screen.getByRole('dialog', { name: 'Crear nueva bebida' });
     await fillDrinkForm(user, dialog);
     await user.click(within(dialog).getByRole('button', { name: 'Guardar' }));
@@ -136,56 +97,114 @@ describe('MenuPage', () => {
     await waitFor(() =>
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
     );
-    expect(await screen.findByText('Ron con Cola')).toBeInTheDocument();
-    expect(countCalls(get, drinksUrl('CBT000T'))).toBe(2);
+    expect(
+      await screen.findByText('Ron con Cola', { selector: 'td' }),
+    ).toBeInTheDocument();
+    expect(countCalls(get, ALL_ITEMS_URL)).toBe(2);
   });
 
-  it('al hacer clic en "Añadir bebida al menú" abre el modal correspondiente y permite cerrarlo', async () => {
-    const user = userEvent.setup();
-    mockGet({
-      [COBOTS_URL]: () => COBOTS,
-      [`${API_BASE_URL}/catalog/all-items`]: () => ({
-        items: [{ id_item: 1, nombre_item: 'Mojito Clásico' }],
-      }),
-    });
-    renderPage();
+  describe('eliminar una bebida', () => {
+    const openConfirmation = async (
+      user: ReturnType<typeof userEvent.setup>,
+    ) => {
+      await user.click(
+        await screen.findByRole('button', { name: 'Eliminar Ron con Cola' }),
+      );
+      return screen.getByRole('dialog', { name: 'Eliminar bebida' });
+    };
 
-    const addBtn = await screen.findByRole('button', {
-      name: 'Añadir bebida al menú',
-    });
-    await waitFor(() => expect(addBtn).toBeEnabled());
-    await user.click(addBtn);
+    it('el basurero pide confirmación y "Cancelar" no elimina nada', async () => {
+      const user = userEvent.setup();
+      mockGet({
+        [COBOTS_URL]: () => COBOTS,
+        [ALL_ITEMS_URL]: () => CATALOG_ITEMS,
+      });
+      const del = vi.spyOn(apiClient, 'delete');
+      renderPage();
 
-    const dialog = screen.getByRole('dialog', {
-      name: 'Agregar bebidas al menú',
-    });
-    expect(dialog).toBeInTheDocument();
+      const dialog = await openConfirmation(user);
+      expect(dialog).toHaveTextContent('Ron con Cola');
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Cancelar' }),
+      );
 
-    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
-  });
-
-  it('si la respuesta de un cobot anterior llega tarde, no pisa la tabla del cobot elegido', async () => {
-    const user = userEvent.setup();
-    const slowJaka = deferred<DrinksDto>();
-    mockGet({
-      [COBOTS_URL]: () => COBOTS,
-      [drinksUrl('CBT000T')]: () => slowJaka.promise,
-      [drinksUrl('CBT001')]: () => MENU_NORTE,
-    });
-    renderPage();
-
-    await chooseCobot(user, 'Cobot JAKA');
-    await chooseCobot(user, 'Cobot Norte');
-    expect(await screen.findByText('Whisky')).toBeInTheDocument();
-
-    await act(async () => {
-      slowJaka.resolve(MENU_JAKA);
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      expect(del).not.toHaveBeenCalled();
+      expect(screen.getByText('Ron con Cola')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('Whisky')).toBeInTheDocument();
-    expect(screen.queryByText('Mojito Clásico')).not.toBeInTheDocument();
+    it('al confirmar elimina, avisa del éxito, cierra el modal y recarga la tabla', async () => {
+      const user = userEvent.setup();
+      let catalog = CATALOG_ITEMS;
+      const get = mockGet({
+        [COBOTS_URL]: () => COBOTS,
+        [ALL_ITEMS_URL]: () => catalog,
+      });
+      const del = vi.spyOn(apiClient, 'delete').mockImplementation(async () => {
+        catalog = ONLY_MOJITO;
+        return ok({});
+      });
+      renderPage();
+
+      const dialog = await openConfirmation(user);
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Eliminar' }),
+      );
+
+      await waitFor(() =>
+        expect(del).toHaveBeenCalledWith('/catalog/delete-item/2'),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      await waitFor(() =>
+        expect(
+          screen.queryByText('Ron con Cola', { selector: 'td' }),
+        ).not.toBeInTheDocument(),
+      );
+      expect(getToasts()).toHaveTextContent('Bebida eliminada');
+      expect(countCalls(get, ALL_ITEMS_URL)).toBe(2);
+    });
+
+    it('si el backend responde 404 con warning, muestra su mensaje y sincroniza la tabla', async () => {
+      const user = userEvent.setup();
+      let catalog = CATALOG_ITEMS;
+      mockGet({
+        [COBOTS_URL]: () => COBOTS,
+        [ALL_ITEMS_URL]: () => catalog,
+      });
+      vi.spyOn(apiClient, 'delete').mockImplementation(async () => {
+        catalog = ONLY_MOJITO; // otra persona ya la había borrado
+        throw httpError(404, {
+          detail: {
+            status: 'warning',
+            message: 'La bebida no existe en el catálogo',
+          },
+        });
+      });
+      renderPage();
+
+      const dialog = await openConfirmation(user);
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Eliminar' }),
+      );
+
+      await waitFor(() =>
+        expect(getToasts()).toHaveTextContent(
+          'La bebida no existe en el catálogo',
+        ),
+      );
+      expect(getToasts()).toHaveTextContent('Atención');
+      await waitFor(() =>
+        expect(
+          screen.queryByText('Ron con Cola', { selector: 'td' }),
+        ).not.toBeInTheDocument(),
+      );
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+    });
   });
 });

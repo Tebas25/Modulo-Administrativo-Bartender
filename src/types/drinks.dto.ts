@@ -46,7 +46,6 @@ export interface CreateNewDrinkDto {
   modbusCode: number;
 }
 
-// src/types/drinks.ts
 export interface GetItemDto {
   id_item: number;
   nombre_item: string;

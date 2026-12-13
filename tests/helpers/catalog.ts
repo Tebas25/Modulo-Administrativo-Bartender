@@ -1,6 +1,10 @@
 import { within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
-import { AxiosError, type AxiosResponse } from 'axios';
+import {
+  AxiosError,
+  type AxiosResponse,
+  type InternalAxiosRequestConfig,
+} from 'axios';
 import { vi } from 'vitest';
 import { apiClient } from '../../src/api/axios.instance';
 import { API_BASE_URL } from '../../src/constants/endpoints.constants';
@@ -26,9 +30,20 @@ export const COBOTS: CobotDto = {
 
 export const CATALOG_ITEMS: GetDrinkCatalogDto = {
   items: [
-    { id_item: 1, nombre_item: 'Mojito Clásico' },
-    { id_item: 2, nombre_item: 'Ron con Cola' },
+    {
+      id_item: 1,
+      nombre_item: 'Mojito Clásico',
+      ingredientes: 'Ron, menta, lima, soda',
+      codigo_modbus: 1,
+    },
+    {
+      id_item: 2,
+      nombre_item: 'Ron con Cola',
+      ingredientes: 'Ron, Coca-Cola',
+      codigo_modbus: 7,
+    },
   ],
+  total: 2,
 };
 
 export const MENU_JAKA: DrinksDto = {
@@ -105,3 +120,12 @@ export async function fillDrinkForm(user: UserEvent, dialog: HTMLElement) {
   );
   await user.type(form.getByLabelText('Código Modbus'), '7');
 }
+
+export const httpError = (status: number, data?: unknown) =>
+  new AxiosError('Request failed', 'ERR_BAD_REQUEST', undefined, undefined, {
+    status,
+    data,
+    statusText: '',
+    headers: {},
+    config: {} as InternalAxiosRequestConfig,
+  });
