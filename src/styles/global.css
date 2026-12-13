@@ -66,3 +66,10 @@
     font-size: 24px;
   }
 }
+
+@layer base {
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}

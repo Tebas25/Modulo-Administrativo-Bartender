@@ -15,6 +15,7 @@ import {
   DRINKS_ERROR_MESSAGES,
 } from '../constants/endpoints.constants';
 import { apiClient } from './axios.instance';
+import { toApiError } from './errors/toApiError';
 
 const toDrinkItem = (dto: DrinkItemDto): DrinkItem => ({
   nombre_item: dto.nombre_item,
@@ -113,5 +114,13 @@ export const getAllItemDrinks = async (): Promise<GetDrinkCatalogDto> => {
       });
     }
     throw error;
+  }
+};
+
+export const deleteItemDrinks = async (idItem: number): Promise<void> => {
+  try {
+    await apiClient.delete(`/catalog/delete-item/${idItem}`);
+  } catch (error) {
+    throw toApiError(error, DRINKS_ERROR_MESSAGES.unavailable);
   }
 };

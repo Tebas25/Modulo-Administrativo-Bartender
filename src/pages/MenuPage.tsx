@@ -1,15 +1,13 @@
 import { useState } from 'react';
 import { SelectList } from '../components/SelectList.component';
 import { Button } from '../components/Button.component';
-import { CreateDrinkModal } from './CreateDrinkPage';
 import DrinkMenu from './DrinkMenu';
 import { useCobots } from '../hooks/useCobot';
 import { AddItemMenuModal } from './AddItemMenuPage';
 
-export default function DrinkPage() {
+export default function MenuPage() {
   const { cobots, isLoading, error } = useCobots();
   const [cobotId, setCobotId] = useState('');
-  const [isOpen, setOpen] = useState(false);
   const [isAddItemOpen, setAddItemOpen] = useState(false);
   const [menuVersion, setMenuVersion] = useState(0);
 
@@ -42,16 +40,6 @@ export default function DrinkPage() {
             size="xl"
             className="h-16 w-full px-8 whitespace-nowrap sm:w-auto"
             disabled={isLoading || !!error || options.length === 0}
-            onClick={() => setOpen(true)}
-          >
-            Crear nueva bebida
-          </Button>
-
-          <Button
-            variant="primary"
-            size="xl"
-            className="h-16 w-full px-8 whitespace-nowrap sm:w-auto"
-            disabled={isLoading || !!error || options.length === 0}
             onClick={() => setAddItemOpen(true)}
           >
             Añadir bebida al menú
@@ -69,17 +57,6 @@ export default function DrinkPage() {
         </p>
       ) : (
         <DrinkMenu key={`${cobotId}-${menuVersion}`} cobotId={cobotId} />
-      )}
-
-      {isOpen && (
-        <CreateDrinkModal
-          cobotOptions={options}
-          onClose={() => setOpen(false)}
-          onSuccess={() => {
-            setOpen(false);
-            setMenuVersion((version) => version + 1);
-          }}
-        />
       )}
 
       {isAddItemOpen && (

@@ -10,6 +10,7 @@ interface SidebarProps {
 
 const NAV_ITEMS = [
   { to: ROUTES.menu, label: 'Configuración de menú' },
+  { to: ROUTES.drinks, label: 'Configuración de bebidas' },
   { to: ROUTES.logs, label: 'Monitoreo de eventos' },
 ];
 

@@ -6,8 +6,12 @@ import { AuthProvider } from '../../src/providers/AuthProvider';
 import AppRoutes from '../../src/routes/AppRoutes';
 import { validToken } from '../helpers/jwt';
 
-vi.mock('../../src/pages/DrinkPage', () => ({
+vi.mock('../../src/pages/MenuPage', () => ({
   default: () => <p>Pantalla de menú</p>,
+}));
+
+vi.mock('../../src/pages/DrinksPage', () => ({
+  default: () => <p>Pantalla de bebidas</p>,
 }));
 
 vi.mock('../../src/pages/EventsPage', () => ({
@@ -25,16 +29,18 @@ const renderAt = (path: string) =>
 
 const loginTitle = () => screen.queryByText('Panel de administrador');
 const menuScreen = () => screen.queryByText('Pantalla de menú');
+const drinksScreen = () => screen.queryByText('Pantalla de bebidas');
 const eventsScreen = () => screen.queryByText('Pantalla de eventos');
 
 describe('AppRoutes sin sesión', () => {
-  it.each(['/', '/login', '/menu', '/logs', '/ruta-inexistente'])(
+  it.each(['/', '/login', '/menu', '/drinks', '/logs', '/ruta-inexistente'])(
     '%s termina en el login',
     (path) => {
       renderAt(path);
 
       expect(loginTitle()).toBeInTheDocument();
       expect(menuScreen()).not.toBeInTheDocument();
+      expect(drinksScreen()).not.toBeInTheDocument();
       expect(eventsScreen()).not.toBeInTheDocument();
     },
   );
@@ -78,6 +84,21 @@ describe('AppRoutes con sesión', () => {
     expect(menuScreen()).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Monitoreo de eventos' }),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('link', { name: 'Configuración de menú' }),
+    ).not.toHaveAttribute('aria-current');
+  });
+
+  it('/drinks muestra la pantalla de bebidas dentro del layout y su enlace del sidebar queda activo', () => {
+    localStorage.setItem(ACCESS_TOKEN_KEY, validToken());
+
+    renderAt('/drinks');
+
+    expect(drinksScreen()).toBeInTheDocument();
+    expect(menuScreen()).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Configuración de bebidas' }),
     ).toHaveAttribute('aria-current', 'page');
     expect(
       screen.getByRole('link', { name: 'Configuración de menú' }),

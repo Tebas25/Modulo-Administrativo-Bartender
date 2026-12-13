@@ -3,4 +3,5 @@ export const ROUTES = {
   menu: '/menu',
   resume: '/resume',
   logs: '/logs',
+  drinks: '/drinks',
 };

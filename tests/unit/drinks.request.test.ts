@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../src/api/axios.instance';
 import {
   createNewDrink,
+  deleteItemDrinks,
   getAllDrinks,
   getAllItemDrinks,
   updateDrinkAvailability,
@@ -13,6 +14,8 @@ import {
   DRINKS_ERROR_MESSAGES,
 } from '../../src/constants/endpoints.constants';
 import type { DrinksDto, GetDrinkCatalogDto } from '../../src/types/drinks.dto';
+import { ApiError } from '../../src/api/errors/ApiErrors';
+import { httpError } from '../helpers/catalog';
 
 const COBOT_ID = 'CBT000T';
 
@@ -131,8 +134,11 @@ describe('getAllItemDrinks', () => {
         {
           id_item: 1,
           nombre_item: 'Mojito Clásico',
+          ingredientes: 'Ron, menta, lima',
+          codigo_modbus: 1,
         },
       ],
+      total: 1,
     };
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue(ok(data));
 
@@ -215,5 +221,96 @@ describe('createNewDrink', () => {
 
     expect(error.message).toBe(DRINKS_ERROR_MESSAGES.createNewDrink);
     expect(error.cause).toBe(cause);
+  });
+
+  describe('deleteItemDrinks', () => {
+    it('envía el DELETE al ítem indicado', async () => {
+      const del = vi.spyOn(apiClient, 'delete').mockResolvedValue(ok({}));
+
+      await expect(deleteItemDrinks(5)).resolves.toBeUndefined();
+
+      expect(del).toHaveBeenCalledWith('/catalog/delete-item/5');
+    });
+
+    it('ante un error controlado del backend usa su mensaje y su severidad', async () => {
+      const cause = httpError(404, {
+        detail: {
+          status: 'warning',
+          message: 'La bebida no existe en el catálogo',
+        },
+      });
+      vi.spyOn(apiClient, 'delete').mockRejectedValue(cause);
+
+      const error = await captureError(deleteItemDrinks(1));
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({
+        message: 'La bebida no existe en el catálogo',
+        severity: 'warning',
+        statusCode: 404,
+      });
+      expect(error.cause).toBe(cause);
+    });
+
+    it('si el error controlado no trae severidad, usa "error"', async () => {
+      vi.spyOn(apiClient, 'delete').mockRejectedValue(
+        httpError(409, { detail: { message: 'Bebida en uso' } }),
+      );
+
+      const error = await captureError(deleteItemDrinks(1));
+
+      expect(error).toMatchObject({
+        message: 'Bebida en uso',
+        severity: 'error',
+      });
+    });
+
+    it('un 500 muestra el mensaje de servicio no disponible aunque traiga detalle', async () => {
+      vi.spyOn(apiClient, 'delete').mockRejectedValue(
+        httpError(500, {
+          detail: { status: 'error', message: 'Traza interna' },
+        }),
+      );
+
+      const error = await captureError(deleteItemDrinks(1));
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({
+        message: DRINKS_ERROR_MESSAGES.unavailable,
+        severity: 'error',
+        statusCode: 500,
+      });
+    });
+
+    it('un 4xx sin "detail.message" cae al mensaje de servicio no disponible', async () => {
+      vi.spyOn(apiClient, 'delete').mockRejectedValue(httpError(400, {}));
+
+      const error = await captureError(deleteItemDrinks(1));
+
+      expect(error.message).toBe(DRINKS_ERROR_MESSAGES.unavailable);
+    });
+
+    it('sin respuesta del servidor (red caída) muestra servicio no disponible y conserva la causa', async () => {
+      const cause = networkError();
+      vi.spyOn(apiClient, 'delete').mockRejectedValue(cause);
+
+      const error = await captureError(deleteItemDrinks(1));
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error.message).toBe(DRINKS_ERROR_MESSAGES.unavailable);
+      expect((error as ApiError).statusCode).toBeUndefined();
+      expect(error.cause).toBe(cause);
+    });
+
+    it('un error que no es de Axios también se convierte en ApiError', async () => {
+      const cause = new TypeError('fallo inesperado');
+      vi.spyOn(apiClient, 'delete').mockRejectedValue(cause);
+
+      const error = await captureError(deleteItemDrinks(1));
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error.message).toBe(DRINKS_ERROR_MESSAGES.unavailable);
+      expect(error.cause).toBe(cause);
+    });
   });
 });

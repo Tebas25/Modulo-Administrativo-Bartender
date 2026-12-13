@@ -51,6 +51,12 @@ export interface GetItemDto {
   nombre_item: string;
 }
 
+export interface GetItemDetailDto extends GetItemDto {
+  ingredientes: string;
+  codigo_modbus: number;
+}
+
 export interface GetDrinkCatalogDto {
-  items: GetItemDto[];
+  items: GetItemDetailDto[];
+  total: number;
 }
