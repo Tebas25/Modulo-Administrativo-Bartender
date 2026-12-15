@@ -1,6 +1,7 @@
 export const API_BASE_URL = 'http://localhost:9000';
 export const ACCESS_TOKEN_KEY = 'access_token';
 export const AUTH_UNAUTHORIZED_EVENT = 'no_token';
+export const API_BASE_ENDPOINT = '/api/v1/analytics';
 export const GET_EVENTS_ENDPOINT = '/api/v1/analytics/get-events';
 
 export const LOGIN_ERROR_MESSAGES = {
@@ -31,4 +32,9 @@ export const MENU_ERROR_MESSAGES = {
 export const EVENTS_ERROR_MESSAGES = {
   unavailable:
     'No se han podido cargar los eventos. Inténtelo de nuevo más tarde',
+};
+
+export const TRANSACTIONS_ERROR_MESSAGES = {
+  unavailable:
+    'No se han podido cargar las transacciones. Inténtelo de nuevo más tarde',
 };
