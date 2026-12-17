@@ -103,7 +103,7 @@ describe('AdminLayout', () => {
     ).toHaveTextContent('Guardado');
   });
 
-  it('el menú lateral ofrece los tres accesos en orden', () => {
+  it('el menú lateral ofrece los cuatro accesos en orden', () => {
     renderLayout();
 
     const nav = screen.getByRole('navigation', { name: 'Principal' });
@@ -113,11 +113,13 @@ describe('AdminLayout', () => {
       'Configuración de menú',
       'Configuración de bebidas',
       'Monitoreo de eventos',
+      'Monitoreo de transacciones',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       ROUTES.menu,
       ROUTES.drinks,
       ROUTES.logs,
+      ROUTES.transactions,
     ]);
   });
 });
