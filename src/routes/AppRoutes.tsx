@@ -18,7 +18,7 @@ export default function AppRoute() {
         <Route element={<AdminLayout />}>
           <Route path={ROUTES.menu} element={<MenuPage />} />
           <Route path={ROUTES.logs} element={<EventsPage />} />
-          <Route path={ROUTES.resume} element={<TransactionsPage />} />
+          <Route path={ROUTES.transactions} element={<TransactionsPage />} />
           <Route path={ROUTES.drinks} element={<DrinksPage />} />
         </Route>
         <Route path="*" element={<Navigate to={ROUTES.menu} replace />} />

@@ -19,7 +19,6 @@ interface Failure {
   message: string;
 }
 
-
 export function useRemoteData<T>({
   requestKey,
   enabled,
@@ -37,6 +36,7 @@ export function useRemoteData<T>({
     const load = async () => {
       try {
         const data = await fetcher(controller.signal);
+        if (controller.signal.aborted) return;
         setSuccess({ requestKey, token, data });
       } catch (err) {
         if (controller.signal.aborted) return;
@@ -61,7 +61,6 @@ export function useRemoteData<T>({
 
   const latestFailed = failureToken > successToken;
   const settledToken = Math.max(successToken, failureToken);
-
 
   const data = !enabled
     ? null

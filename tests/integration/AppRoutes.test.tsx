@@ -18,6 +18,10 @@ vi.mock('../../src/pages/EventsPage', () => ({
   default: () => <p>Pantalla de eventos</p>,
 }));
 
+vi.mock('../../src/pages/TransactionsPage', () => ({
+  default: () => <p>Pantalla de transacciones</p>,
+}));
+
 const renderAt = (path: string) =>
   render(
     <AuthProvider>
@@ -31,19 +35,27 @@ const loginTitle = () => screen.queryByText('Panel de administrador');
 const menuScreen = () => screen.queryByText('Pantalla de menú');
 const drinksScreen = () => screen.queryByText('Pantalla de bebidas');
 const eventsScreen = () => screen.queryByText('Pantalla de eventos');
+const transactionsScreen = () =>
+  screen.queryByText('Pantalla de transacciones');
 
 describe('AppRoutes sin sesión', () => {
-  it.each(['/', '/login', '/menu', '/drinks', '/logs', '/ruta-inexistente'])(
-    '%s termina en el login',
-    (path) => {
-      renderAt(path);
+  it.each([
+    '/',
+    '/login',
+    '/menu',
+    '/drinks',
+    '/logs',
+    '/transactions',
+    '/ruta-inexistente',
+  ])('%s termina en el login', (path) => {
+    renderAt(path);
 
-      expect(loginTitle()).toBeInTheDocument();
-      expect(menuScreen()).not.toBeInTheDocument();
-      expect(drinksScreen()).not.toBeInTheDocument();
-      expect(eventsScreen()).not.toBeInTheDocument();
-    },
-  );
+    expect(loginTitle()).toBeInTheDocument();
+    expect(menuScreen()).not.toBeInTheDocument();
+    expect(drinksScreen()).not.toBeInTheDocument();
+    expect(eventsScreen()).not.toBeInTheDocument();
+    expect(transactionsScreen()).not.toBeInTheDocument();
+  });
 });
 
 describe('AppRoutes con sesión', () => {
@@ -99,6 +111,21 @@ describe('AppRoutes con sesión', () => {
     expect(menuScreen()).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Configuración de bebidas' }),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(
+      screen.getByRole('link', { name: 'Configuración de menú' }),
+    ).not.toHaveAttribute('aria-current');
+  });
+
+  it('/transactions muestra la pantalla de transacciones dentro del layout y su enlace del sidebar queda activo', () => {
+    localStorage.setItem(ACCESS_TOKEN_KEY, validToken());
+
+    renderAt('/transactions');
+
+    expect(transactionsScreen()).toBeInTheDocument();
+    expect(menuScreen()).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'Monitoreo de transacciones' }),
     ).toHaveAttribute('aria-current', 'page');
     expect(
       screen.getByRole('link', { name: 'Configuración de menú' }),

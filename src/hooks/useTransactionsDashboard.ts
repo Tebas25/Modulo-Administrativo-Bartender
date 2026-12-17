@@ -16,7 +16,6 @@ export interface DashboardBundle {
 
 const TIME_ZONE = getUserTimeZone();
 
-
 export const useTransactionsDashboard = (
   { cobotId, dateFrom, dateTo }: TransactionFilters,
   enabled: boolean,
