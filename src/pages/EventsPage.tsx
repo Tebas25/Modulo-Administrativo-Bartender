@@ -3,6 +3,7 @@ import { Button } from '../components/Button.component';
 import { DataTable, type Column } from '../components/DataTable.component';
 import { DateInput } from '../components/DateInput.component';
 import { EventTypeBadge } from '../components/EventTypeBadge.component';
+import { ExportExcelButton } from '../components/ExportExcelButton.component';
 import { Loading, Spinner } from '../components/Loading.component';
 import { Pagination } from '../components/Pagination.component.tsx';
 import { SelectList } from '../components/SelectList.component';
@@ -11,8 +12,11 @@ import { ToggleChips } from '../components/ToggleChips.component';
 import { EVENT_TYPE_OPTIONS } from '../constants/events.constants';
 import { useCobots } from '../hooks/useCobot';
 import { useEvents } from '../hooks/useEvents';
+import { useExcelExport } from '../hooks/useExcelExport';
 import type { EventDto, EventType } from '../types/events.dto';
 import { formatDateTime } from '../utils/date';
+import { downloadExcel } from '../utils/excel';
+import { buildEventsReport } from '../utils/reports';
 
 const PAGE_SIZE = 15;
 const AUTO_REFRESH_MS = 15_000;
@@ -74,6 +78,21 @@ export default function EventsPage() {
 
   const canQuery = cobotId !== '' && !invalidRange;
 
+  const exporter = useExcelExport();
+  const handleExport = () =>
+    exporter.runExport(() =>
+      downloadExcel(
+        buildEventsReport(events, {
+          cobotId,
+          cobotName: cobots.find((cobot) => cobot.id_cobot === cobotId)
+            ?.nombre_cobot,
+          dateFrom,
+          dateTo,
+          types,
+        }),
+      ),
+    );
+
   return (
     <section className="w-full">
       <h1 className="text-3xl font-bold text-black sm:text-4xl xl:text-5xl">
@@ -131,16 +150,29 @@ export default function EventsPage() {
           Actualizar automáticamente
         </label>
 
-        <Button
-          variant="outline-neutral"
-          size="lg"
-          onClick={refresh}
-          disabled={!canQuery || isLoading || isRefreshing}
-        >
-          {isRefreshing && <Spinner className="size-5" />}
-          Actualizar
-        </Button>
+        <div className="flex flex-wrap items-center gap-4">
+          <ExportExcelButton
+            onClick={handleExport}
+            disabled={!canQuery || isLoading || events.length === 0}
+            isExporting={exporter.isExporting}
+          />
+          <Button
+            variant="outline-neutral"
+            size="lg"
+            onClick={refresh}
+            disabled={!canQuery || isLoading || isRefreshing}
+          >
+            {isRefreshing && <Spinner className="size-5" />}
+            Actualizar
+          </Button>
+        </div>
       </div>
+
+      {exporter.error && (
+        <p role="alert" className="mb-6 text-lg font-medium text-red-600">
+          {exporter.error}
+        </p>
+      )}
 
       {cobotsError ? (
         <p role="alert" className="text-lg font-medium text-red-600">

@@ -2,6 +2,7 @@ import { AxiosError, CanceledError, type AxiosResponse } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../../src/api/axios.instance';
 import {
+  getAllTransactions,
   getTransactionsDashboard,
   getTransactionsPage,
 } from '../../src/api/transactions.request';
@@ -10,6 +11,7 @@ import { endOfLocalDayIso, startOfLocalDayIso } from '../../src/utils/date';
 import {
   DASHBOARD,
   DASHBOARD_URL,
+  makeTransactions,
   TRANSACTIONS_PAGE,
   TRANSACTIONS_URL,
 } from '../helpers/transactions';
@@ -167,5 +169,69 @@ describe('getTransactionsPage', () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(canceled);
 
     await expect(getTransactionsPage(PAGE_ARGS)).rejects.toBe(canceled);
+  });
+});
+
+describe('getAllTransactions', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+
+  const FILTERS = {
+    cobotId: 'CBT000T',
+    dateFrom: '2026-03-01',
+    dateTo: '2026-03-05',
+  };
+
+  it('recorre todas las páginas de 100 hasta completar el total', async () => {
+    const get = vi
+      .spyOn(apiClient, 'get')
+      .mockImplementation(async (_url, config) => {
+        const { skip, limit } = config!.params as {
+          skip: number;
+          limit: number;
+        };
+        const count = Math.min(limit, 250 - skip);
+        return { data: { total: 250, items: makeTransactions(count, skip) } };
+      });
+
+    const result = await getAllTransactions(FILTERS);
+
+    expect(result).toHaveLength(250);
+    expect(result[0].item).toBe('Bebida 1');
+    expect(result[249].item).toBe('Bebida 250');
+    const sent = get.mock.calls.map(
+      ([, config]) => config?.params as { skip: number; limit: number },
+    );
+    expect(sent.map((params) => params.skip)).toEqual([0, 100, 200]);
+    expect(sent.every((params) => params.limit === 100)).toBe(true);
+  });
+
+  it('con una sola página hace una sola petición', async () => {
+    const get = mockResponse(TRANSACTIONS_PAGE);
+
+    const result = await getAllTransactions(FILTERS);
+
+    expect(result).toEqual(TRANSACTIONS_PAGE.items);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('si el backend devuelve una página vacía antes de tiempo, no se queda en bucle', async () => {
+    const get = mockResponse({ total: 500, items: [] });
+
+    const result = await getAllTransactions(FILTERS);
+
+    expect(result).toEqual([]);
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('propaga el error de una página', async () => {
+    vi.spyOn(apiClient, 'get').mockRejectedValue(
+      new AxiosError('Network Error', 'ERR_NETWORK'),
+    );
+
+    await expect(getAllTransactions(FILTERS)).rejects.toThrow(
+      TRANSACTIONS_ERROR_MESSAGES.unavailable,
+    );
   });
 });
