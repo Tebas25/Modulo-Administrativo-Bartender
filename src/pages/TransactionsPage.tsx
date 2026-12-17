@@ -5,11 +5,14 @@ import { DrinksRankingChart } from '../components/charts/DrinksRankingChart.comp
 import { HourlyOrdersChart } from '../components/charts/HourlyOrdersChart.component';
 import { DataTable, type Column } from '../components/DataTable.component';
 import { DateInput } from '../components/DateInput.component';
+import { ExportExcelButton } from '../components/ExportExcelButton.component';
 import { Loading, Spinner } from '../components/Loading.component';
 import { Pagination } from '../components/Pagination.component';
 import { SelectList } from '../components/SelectList.component';
 import { StatCard } from '../components/Statcard.component.tsx';
+import { getAllTransactions } from '../api/transactions.request';
 import { useCobots } from '../hooks/useCobot';
+import { useExcelExport } from '../hooks/useExcelExport';
 import { useTransactionsDashboard } from '../hooks/useTransactionsDashboard';
 import { useTransactionsPage } from '../hooks/useTransactionsPage';
 import type { TransactionItemDto } from '../types/transactions.dto';
@@ -19,7 +22,9 @@ import {
   formatDateTime,
   toDateInputValue,
 } from '../utils/date';
+import { downloadExcel } from '../utils/excel';
 import { formatCurrency } from '../utils/format';
+import { buildTransactionsReport } from '../utils/reports';
 import { fillDays, fillHours, percentChange } from '../utils/transactions';
 
 const PAGE_SIZE = 10;
@@ -91,6 +96,22 @@ export default function TransactionsPage() {
     table.refresh();
   };
 
+  const exporter = useExcelExport();
+  // El reporte incluye todas las transacciones del filtro, no solo la página visible.
+  const handleExport = () =>
+    exporter.runExport(async () => {
+      const transactions = await getAllTransactions(filters);
+      await downloadExcel(
+        buildTransactionsReport(transactions, {
+          cobotId,
+          cobotName: cobots.find((cobot) => cobot.id_cobot === cobotId)
+            ?.nombre_cobot,
+          dateFrom,
+          dateTo,
+        }),
+      );
+    });
+
   const options = cobots.map((cobot) => ({
     value: cobot.id_cobot,
     label: cobot.nombre_cobot,
@@ -152,16 +173,29 @@ export default function TransactionsPage() {
         <p className="text-base text-slate-600">
           Los días y las horas se calculan en tu zona horaria.
         </p>
-        <Button
-          variant="outline-neutral"
-          size="lg"
-          onClick={handleRefresh}
-          disabled={!canQuery || isFetching}
-        >
-          {isFetching && <Spinner className="size-5" />}
-          Actualizar
-        </Button>
+        <div className="flex flex-wrap items-center gap-4">
+          <ExportExcelButton
+            onClick={handleExport}
+            disabled={!canQuery || isFetching || !table.data?.total}
+            isExporting={exporter.isExporting}
+          />
+          <Button
+            variant="outline-neutral"
+            size="lg"
+            onClick={handleRefresh}
+            disabled={!canQuery || isFetching}
+          >
+            {isFetching && <Spinner className="size-5" />}
+            Actualizar
+          </Button>
+        </div>
       </div>
+
+      {exporter.error && (
+        <p role="alert" className="mb-6 text-lg font-medium text-red-600">
+          {exporter.error}
+        </p>
+      )}
 
       {rangeError && (
         <p role="alert" className="mb-6 text-lg font-medium text-red-600">

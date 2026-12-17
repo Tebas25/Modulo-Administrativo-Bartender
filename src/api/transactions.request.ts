@@ -1,5 +1,6 @@
 import { isAxiosError, isCancel, type AxiosRequestConfig } from 'axios';
 import type {
+  TransactionItemDto,
   TransactionsDashboardDto,
   TransactionsPageDto,
 } from '../types/transactions.dto';
@@ -90,3 +91,27 @@ export const getTransactionsPage = (
     },
     signal,
   );
+
+const EXPORT_PAGE_SIZE = 100; // máximo que acepta el backend por página
+export const EXPORT_MAX_ROWS = 50_000;
+
+/** Recorre todas las páginas del periodo (para exportar, no para mostrar). */
+export async function getAllTransactions(
+  filters: { cobotId: string; dateFrom: string; dateTo: string },
+  signal?: AbortSignal,
+): Promise<TransactionItemDto[]> {
+  const items: TransactionItemDto[] = [];
+  let total = Number.POSITIVE_INFINITY;
+
+  while (items.length < total && items.length < EXPORT_MAX_ROWS) {
+    const page = await getTransactionsPage(
+      { ...filters, skip: items.length, limit: EXPORT_PAGE_SIZE },
+      signal,
+    );
+    total = page.total;
+    if (page.items.length === 0) break;
+    items.push(...page.items);
+  }
+
+  return items;
+}

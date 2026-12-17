@@ -38,3 +38,8 @@ export const TRANSACTIONS_ERROR_MESSAGES = {
   unavailable:
     'No se han podido cargar las transacciones. Inténtelo de nuevo más tarde',
 };
+
+export const EXPORT_ERROR_MESSAGES = {
+  failed:
+    'No se ha podido generar el reporte de Excel. Inténtelo de nuevo más tarde',
+};
